@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetPulse</title>
+<meta name="description" content="Home network and PC health monitor">
+<meta name="theme-color" content="#1c5cab">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-in">
+    <div class="brand">
+      <img src="/icon.svg" alt="">
+      <div><div class="name">NetPulse</div><div class="tag" data-mac="Home network &amp; Mac monitor">Home network &amp; PC monitor</div></div>
+    </div>
+    <div class="actions">
+      <span class="pill info" id="status"><span class="ico"></span><span>Loading…</span></span>
+      <button class="btn primary" id="installBtn" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
+        Install app
+      </button>
+      <button class="icon-btn" id="helpBtn" aria-label="Help" title="How to read NetPulse">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="tabs-row">
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab-btn" role="tab" data-tab="overview">Overview</button>
+      <button class="tab-btn" role="tab" data-tab="internet">Internet</button>
+      <button class="tab-btn" role="tab" data-tab="data">Data</button>
+      <button class="tab-btn" role="tab" data-tab="pc" data-mac="This Mac">This PC</button>
+      <button class="tab-btn" role="tab" data-tab="devices">Devices</button>
+      <button class="tab-btn" role="tab" data-tab="tools">Tools</button>
+      <button class="tab-btn" role="tab" data-tab="history">History</button>
+    </div>
+    <div class="seg" role="group" aria-label="Time range" id="rangeSeg">
+      <button data-r="6h">6 hours</button><button data-r="24h">24 hours</button><button data-r="7d">7 days</button>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="banner" id="banner" hidden></div>
+
+  <!-- ================= OVERVIEW ================= -->
+  <section class="tab" id="tab-overview">
+    <div class="dash">
+      <!-- health -->
+      <section class="card w5 health">
+        <div class="health-top">
+          <div id="ringMain"></div>
+          <div class="health-text">
+            <div class="eyebrow">Overall health</div>
+            <div class="verdict" id="verdict">Checking…</div>
+            <p class="summary" id="summary"></p>
+            <div class="muted small" id="updated"></div>
+            <button class="linkbtn mt" data-goto="tools">Run a full health check →</button>
+          </div>
+        </div>
+        <div class="rings" id="rings"></div>
+      </section>
+
+      <!-- live + speedometer -->
+      <section class="card w7 livecard">
+        <div class="live-col">
+          <div class="live-head"><span class="live-dot idle" id="liveDot"></span>Live <span class="muted small" id="liveNote">connecting…</span></div>
+          <div class="live-ping"><span id="livePing">–</span><small> ms ping</small></div>
+          <svg class="spark big" id="spark" preserveAspectRatio="none" aria-label="Ping over the last few minutes"></svg>
+          <div class="chips">
+            <span class="chip">Wi-Fi <b id="liveWifi">–</b></span>
+            <span class="chip">Router <b id="liveRouter">–</b></span>
+            <span class="chip">CPU <b id="liveCpu">–</b></span>
+            <span class="chip">RAM <b id="liveRam">–</b></span>
+          </div>
+        </div>
+        <div class="speed-col">
+          <div class="eyebrow">Internet speed</div>
+          <svg class="gauge" id="gauge" viewBox="0 0 240 146" aria-label="Speed gauge"></svg>
+          <div class="gauge-val" id="gaugeVal">–</div>
+          <div class="gauge-sub" id="gaugeSub"></div>
+          <div class="gauge-best" id="gaugeBest"></div>
+          <button class="btn primary mt" id="speedBtn">Run speed check</button>
+          <div class="muted small" id="speedNote">5 seconds · briefly uses your whole connection</div>
+        </div>
+      </section>
+
+      <!-- KPI cards with trends -->
+      <div class="kpis" id="kpis"></div>
+
+      <!-- timeline + causes -->
+      <section class="card w8 tl-card">
+        <div class="head-row">
+          <div><h2>Connection timeline</h2><p class="desc" id="uptimeDesc"></p></div>
+          <div id="uptimeBig"></div>
+        </div>
+        <div class="strip" id="strip"></div>
+        <div class="strip-axis" id="stripAxis"></div>
+        <div class="legend mt"><span><i class="sw box st-good"></i>Good</span><span><i class="sw box st-warn"></i>Laggy</span><span><i class="sw box st-crit"></i>Dropped</span><span data-mac-only hidden><i class="sw box st-sleep"></i>Asleep or off</span><span><i class="sw box st-none"></i>No data</span></div>
+        <div class="tl-stats" id="tlStats"></div>
+        <div class="tip" id="stripTip" hidden></div>
+      </section>
+      <section class="card w4">
+        <h2>Drops by cause</h2>
+        <p class="desc" id="donutDesc"></p>
+        <div id="donut"></div>
+      </section>
+
+      <!-- insights, activity, apps -->
+      <section class="card w4">
+        <div class="head-row"><h2>Smart insights</h2><button class="linkbtn" id="fullBtn">Full analysis →</button></div>
+        <ul class="insights" id="insights"></ul>
+      </section>
+      <section class="card w4">
+        <h2>Recent activity</h2>
+        <ul class="feed" id="feed"></ul>
+      </section>
+      <section class="card w4">
+        <div class="head-row"><h2>Busiest apps now</h2><button class="linkbtn" data-goto="pc">Details →</button></div>
+        <div id="busy"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= INTERNET ================= -->
+  <section class="tab" id="tab-internet" hidden>
+    <section class="grid-tiles" id="netTiles"></section>
+    <div class="charts">
+      <section class="card">
+        <h2>Speed</h2>
+        <p class="desc" data-mac="Speed checks, plus the fastest this Mac actually downloaded between checks.">Speed checks, plus the fastest this PC actually downloaded between checks.</p>
+        <div class="legend"><span><i class="sw dot s1"></i>Speed check</span><span><i class="sw s2"></i>Real download peak</span><span><i class="sw rf"></i>Your plan</span></div>
+        <div class="chart" id="cSpeed"></div>
+      </section>
+      <section class="card">
+        <h2>Ping &amp; drops</h2>
+        <p class="desc">Measured every second. Spikes and red lines are what make calls and remote sessions stutter.</p>
+        <div class="legend"><span><i class="sw s1"></i>Average</span><span><i class="sw s2"></i>Worst</span><span><i class="sw th"></i>Lag (150 ms)</span><span><i class="sw ev"></i>Drop</span></div>
+        <div class="chart" id="cPing"></div>
+      </section>
+      <section class="card">
+        <h2>Wi-Fi signal</h2>
+        <p class="desc" data-mac="How strong this Mac's Wi-Fi link to the router is. Red lines are internet drops, grey areas are times it was asleep.">How strong this PC's Wi-Fi link to the router is. Red lines are disconnects reported by Windows.</p>
+        <div class="legend"><span><i class="sw s1"></i>Average</span><span><i class="sw s2"></i>Lowest</span><span><i class="sw th"></i>Weak (50%)</span><span data-mac="&lt;i class=&quot;sw ev&quot;&gt;&lt;/i&gt;Drop"><i class="sw ev"></i>Drop / disconnect</span></div>
+        <div class="chart" id="cWifi"></div>
+      </section>
+      <section class="card">
+        <div class="head-row"><h2>Data used</h2><button class="linkbtn" data-goto="data">Filters and history →</button></div>
+        <p class="desc" id="usageDesc">This PC only. Speed checks are not counted.</p>
+        <div class="legend"><span><i class="sw box s1"></i>Download</span><span><i class="sw box s2"></i>Upload</span></div>
+        <div class="chart" id="cUsage"></div>
+      </section>
+      <section class="card">
+        <h2>Open connections</h2>
+        <p class="desc" data-mac="If an app opens thousands, your Mac runs out of ports and the internet stops.">If an app opens thousands, Windows runs out of ports and the internet stops.</p>
+        <div class="legend"><span><i class="sw s1"></i>TCP</span><span><i class="sw s2"></i>UDP</span><span data-mac="&lt;i class=&quot;sw ev&quot;&gt;&lt;/i&gt;Drop"><i class="sw ev"></i>Drop / ports ran out</span></div>
+        <div class="chart" id="cConn"></div>
+      </section>
+    </div>
+    <div class="two">
+      <section class="card">
+        <h2>Drops &amp; problems</h2>
+        <p class="desc" data-mac="Every drop the monitor saw in the last 7 days, with its likely cause.">Every drop the monitor saw, plus Windows "ports ran out" errors from the last 60 days.</p>
+        <div class="scroll"><table id="problems"></table></div>
+      </section>
+      <section class="card">
+        <h2>Speed check log</h2>
+        <p class="desc" id="speedLogDesc">Latest first.</p>
+        <div class="scroll"><table id="speedLog"></table></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= DATA ================= -->
+  <section class="tab" id="tab-data" hidden>
+    <section class="card">
+      <div class="dbar">
+        <div class="field"><label for="dPeriod">Time period</label><select id="dPeriod"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="month">This month</option><option value="lastmonth">Last month</option><option value="cycle">Billing cycle</option><option value="all">Everything</option><option value="custom">Custom dates</option></select></div>
+        <div class="field dcustom" id="dCustom" hidden><label for="dFrom">From and to</label><div class="drow"><input type="date" id="dFrom"><input type="date" id="dTo" aria-label="To"></div></div>
+        <div class="field"><label for="dApp">App</label><select id="dApp"><option value="">All apps</option></select></div>
+        <div class="field"><label for="dNet">Network</label><select id="dNet"><option value="">All networks</option></select></div>
+        <div class="field"><label for="dDir">Direction</label><select id="dDir"><option value="total">Down and up</option><option value="down">Download</option><option value="up">Upload</option></select></div>
+        <div class="field"><label for="dSplit">Colour by</label><select id="dSplit"><option value="dir">Download / upload</option><option value="app">App</option><option value="net">Network</option></select></div>
+        <div class="field"><label for="dGroup">Each bar is</label><select id="dGroup"><option value="auto">Automatic</option><option value="hour">An hour</option><option value="day">A day</option><option value="week">A week</option><option value="month">A month</option></select></div>
+        <button class="btn" id="dReset">Reset</button>
+      </div>
+      <div class="dchips" id="dChips"></div>
+    </section>
+    <section class="grid-tiles" id="dTiles"></section>
+    <section class="card">
+      <div class="head-row dhead">
+        <div class="dnav"><button class="icon-btn" id="dPrev" aria-label="Earlier" title="Earlier"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h2 id="dTitle">Data used</h2><button class="icon-btn" id="dNext" aria-label="Later" title="Later"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button><button class="linkbtn" id="dBack" hidden>Back to the longer view</button></div>
+        <div class="dopts">
+          <label class="dchk"><input type="checkbox" id="dCompare"> Compare with period before</label>
+          <label class="dchk"><input type="checkbox" id="dTable"> Table</label>
+          <div class="seg" role="group" aria-label="Chart type" id="dChart"><button data-c="bars">Bars</button><button data-c="line">Line</button><button data-c="total">Running total</button><button data-c="heat">Heatmap</button></div>
+        </div>
+      </div>
+      <div class="legend" id="dLegend"></div>
+      <p class="desc" id="dNote" hidden></p>
+      <p class="muted pad" id="dEmpty" hidden data-mac="Counting starts with the first check, about 2 minutes after installing.">Reading your usage history for the first time. This takes about a minute.</p>
+      <div class="chart" id="dPlot"></div>
+      <div id="dTableBox" class="scroll mt" hidden><table id="dTbl"></table></div>
+      <div class="dfoot"><span class="muted small" id="dSync"></span><span class="export"><button class="btn" id="dCsv">Export chart (CSV)</button><button class="btn" id="dCsvApps">Export apps (CSV)</button></span></div>
+    </section>
+    <div class="dash mt">
+      <section class="card w8"><h2>Who used it</h2><p class="desc">Click an app to see only that app in the chart.</p><div id="dApps"></div></section>
+      <section class="card w4"><h2>By network</h2><p class="desc">Click a network to filter.</p><div id="dNets"></div></section>
+    </div>
+    <section class="card mt">
+      <div class="head-row">
+        <div><h2>Data collection</h2><p class="desc">Choose what NetPulse measures and how often. Changes apply from the next check.</p></div>
+        <div class="dopts"><span class="pill good" id="cState"><span class="ico"></span><span>Collecting</span></span>
+          <select id="cPause" class="psel" aria-label="Pause collection"><option value="">Pause…</option><option value="60">For 1 hour</option><option value="240">For 4 hours</option><option value="tomorrow">Until tomorrow 8 AM</option><option value="forever">Until I resume</option></select>
+          <button class="btn primary" id="cResume" hidden>Resume</button></div>
+      </div>
+      <div class="cgrid">
+        <fieldset><legend>Measuring</legend>
+          <div class="field"><label for="c-interval" data-mac="Connection and Mac check">Connection and PC check</label><select id="c-interval"><option value="2">Every 2 minutes</option><option value="4">Every 4 minutes</option><option value="10">Every 10 minutes</option><option value="20">Every 20 minutes</option><option value="30">Every 30 minutes</option></select><div class="hint">Shorter gaps catch more drops.</div></div>
+          <div class="field"><label for="c-speedEvery">Automatic speed check</label><select id="c-speedEvery"><option value="0">Off</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option><option value="360">Every 6 hours</option><option value="1440">Once a day</option></select><div class="hint" id="cSpeedNote"></div></div>
+          <div class="field"><label for="c-scanEvery">Network device scan</label><select id="c-scanEvery"><option value="0">Off</option><option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="360">Every 6 hours</option></select></div>
+        </fieldset>
+        <fieldset><legend>Data usage history</legend>
+          <div class="field"><label for="c-usageEvery">Update figures</label><select id="c-usageEvery"><option value="5">Every 5 minutes</option><option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option></select></div>
+          <div class="field"><label for="c-keepMonths">Keep history for</label><select id="c-keepMonths"><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">1 year</option><option value="24">2 years</option></select><div class="hint">Older figures are deleted.</div></div>
+          <div class="export"><button class="btn" id="cSync">Update now</button><button class="btn" id="cFull" data-win>Re-read full history</button></div>
+        </fieldset>
+        <fieldset><legend>Monthly allowance</legend>
+          <div class="field"><label for="c-capGB">Allowance (GB)</label><input type="number" id="c-capGB" min="0" max="100000" step="1" placeholder="No limit"><div class="hint">Counts this computer only, not your phone or TV.</div></div>
+          <div class="field"><label for="c-cycleDay">Renews on</label><select id="c-cycleDay"></select></div>
+          <div class="field"><label for="c-capAlert">Warn me at</label><select id="c-capAlert"><option value="0">Never</option><option value="50">50% used</option><option value="70">70% used</option><option value="80">80% used</option><option value="90">90% used</option></select></div>
+        </fieldset>
+      </div>
+    </section>
+  </section>
+
+  <!-- ================= THIS PC ================= -->
+  <section class="tab" id="tab-pc" hidden>
+    <section class="grid-tiles" id="pcTiles"></section>
+    <div class="charts">
+      <section class="card">
+        <h2>CPU &amp; memory</h2>
+        <p class="desc">CPU averaged over each check. Memory is how much RAM is in use.</p>
+        <div class="legend"><span><i class="sw s1"></i>CPU</span><span><i class="sw s2"></i>RAM</span><span><i class="sw th"></i>Very busy (90%)</span></div>
+        <div class="chart" id="cLoad"></div>
+      </section>
+      <section class="card">
+        <h2>Temperatures</h2>
+        <p class="desc">Graphics card and motherboard sensor. CPU heat is tracked by whether the CPU slows down.</p>
+        <div class="legend"><span><i class="sw s1"></i>GPU °C</span><span><i class="sw s2"></i>Motherboard °C</span><span><i class="sw th"></i>GPU hot (83 °C)</span></div>
+        <div class="chart" id="cHeat"></div>
+      </section>
+    </div>
+    <section class="card mt">
+      <div class="head-row">
+        <div>
+          <h2>Top apps</h2>
+          <p class="desc" id="appsDesc"></p>
+        </div>
+        <div class="seg" role="group" aria-label="Measure" id="appSeg">
+          <button data-p="cpu">CPU</button><button data-p="ram">Memory</button><button data-p="tcp">Connections</button>
+        </div>
+      </div>
+      <div id="apps"></div>
+    </section>
+  </section>
+
+  <!-- ================= DEVICES ================= -->
+  <section class="tab" id="tab-devices" hidden>
+    <section class="grid-tiles" id="devTiles"></section>
+    <section class="card">
+      <div class="head-row">
+        <div><h2>Devices on your network</h2><p class="desc" id="devDesc"></p></div>
+        <button class="btn primary" id="scanBtn">Scan now</button>
+      </div>
+      <div id="devList"></div>
+    </section>
+  </section>
+
+  <!-- ================= TOOLS ================= -->
+  <section class="tab" id="tab-tools" hidden>
+    <div class="dash">
+      <section class="card w12">
+        <div class="head-row">
+          <div><h2>Health check</h2><p class="desc" data-mac="Tests your connection, Wi-Fi, router, DNS, connections, memory, processor, heat, disk and battery. Takes about 10 seconds.">Tests your connection, Wi-Fi, router, DNS, power settings, connections, memory, temperatures, disks and system updates. Takes about 10 seconds.</p></div>
+          <button class="btn primary" id="checkBtn">Check everything</button>
+        </div>
+        <div id="checkSummary"></div>
+        <ul class="checks" id="checkList"><li class="muted"><span>Press <b>Check everything</b> to test the whole computer and connection.</span></li></ul>
+      </section>
+      <section class="card w12">
+        <div class="head-row"><div><h2>Quick fixes and deep dives</h2><p class="desc" data-mac="Jobs that normally take Terminal or a lot of clicking. Items marked Admin ask for your Mac password first.">Jobs that normally take PowerShell or a lot of clicking. Items marked Admin ask for permission first.</p></div><input type="search" id="fixSearch" class="fsearch" placeholder="Search: sound, slow, Teams…" aria-label="Search quick fixes"></div>
+        <div id="fixGrid"></div>
+      </section>
+      <section class="card w6">
+        <h2>Alerts</h2>
+        <p class="desc">Desktop notifications when something needs attention, even when NetPulse is closed.</p>
+        <label class="check">
+          <input type="checkbox" id="alertsOn">
+          <span><b>Send me alerts</b><br><span class="muted small" data-mac="Internet drops · weak Wi-Fi · memory under strain · CPU maxed out · an app stuck at full power · Mac too hot · disk almost full or filling up · worn battery · too many connections · data allowance · new device on your network">Internet drops · Wi-Fi disconnects or weak signal · memory or CPU maxed out · GPU too hot · CPU slowing from heat · disk almost full · too many connections · restart pending 3+ days · new device on your network</span></span>
+        </label>
+        <div class="mt"><button class="btn" id="testAlert">Send a test alert</button></div>
+      </section>
+      <section class="card w6">
+        <h2>Recent alerts</h2>
+        <ul class="feed" id="alertList"></ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section class="tab" id="tab-history" hidden>
+    <section class="card">
+      <h2>Reports</h2>
+      <p class="desc">Download a spreadsheet to share with your internet provider.</p>
+      <div class="export">
+        <button class="btn" id="csvSpeed">Speed checks (CSV)</button>
+        <button class="btn" id="csvDrops">Drops &amp; problems (CSV)</button>
+        <button class="btn" id="csvAll">Full log (CSV)</button>
+      </div>
+    </section>
+    <section class="card mt">
+      <h2>Event log</h2>
+      <p class="desc" data-mac="Everything notable, newest first: drops with their cause, packet-loss spikes, alerts and speed checks. Also saved as plain text in &lt;code&gt;events.log&lt;/code&gt;.">Everything notable, newest first: drops with their cause, Wi-Fi disconnects (with Windows' reason), access-point switches, packet-loss spikes and speed checks. Also saved as plain text in <code>events.log</code>.</p>
+      <div class="scroll"><table id="eventLog"></table></div>
+    </section>
+    <div class="two">
+      <section class="card">
+        <h2>Data used by day</h2>
+        <p class="desc" data-mac="This Mac only, last 7 days.">This PC only, last 7 days.</p>
+        <div class="scroll"><table id="daily"></table></div>
+      </section>
+      <section class="card">
+        <h2>Recent checks</h2>
+        <p class="desc">Newest first.</p>
+        <div class="scroll"><table id="recent"></table></div>
+      </section>
+    </div>
+  </section>
+
+  <p class="foot">NetPulse runs only on this computer. Measurements are stored locally<span id="footDir"></span> and never leave it.<br><span class="brandline">Built by <a href="https://mstack360.com" target="_blank" rel="noopener"><span class="ms">MStack</span><span class="m3">360</span></a></span> · Your Cloud. Our Expertise. · <a href="mailto:help@mstack360.com">help@mstack360.com</a></p>
+</main>
+
+<dialog id="settings">
+  <div class="dlg-head"><h2>Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="dlg-body">
+    <div class="field">
+      <label for="setPlan">Your internet plan (Mbps)</label>
+      <input type="number" id="setPlan" min="1" max="10000" step="1">
+      <div class="hint">Used to judge whether you're getting the speed you pay for.</div>
+    </div>
+    <div class="field">
+      <label for="setTheme">Appearance</label>
+      <select id="setTheme"><option value="auto" data-mac="Match macOS">Match Windows</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    </div>
+    <div class="field">
+      <label for="setCable">When this computer uses a network cable, it goes to</label>
+      <select id="setCable"><option value="router">The main router</option><option value="extender">A Wi-Fi extender</option></select>
+      <div class="hint">Used to name the cause when a drop happens between this computer and the router.</div>
+    </div>
+    <label class="check">
+      <input type="checkbox" id="setNotify">
+      <span><b>Notify me when the internet drops</b><br><span class="muted small">Works while NetPulse is open (it can be minimized).</span></span>
+    </label>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" id="doneSettings">Done</button></div>
+</dialog>
+
+<dialog id="analysis" class="wide">
+  <div class="dlg-head"><h2>Full analysis</h2><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="dlg-body diag"><ul id="diagFull"></ul></div>
+</dialog>
+
+<dialog id="help" class="wide">
+  <div class="dlg-head"><h2>How to read NetPulse</h2><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="dlg-body help">
+    <ol>
+      <li><b>Overall health</b> blends three scores. <b>Speed</b> compares the fastest speed seen with your plan. <b>Stability</b> loses points for drops, lost pings and lag spikes. <b data-mac="This Mac">This PC</b> checks CPU, memory and heat.</li>
+      <li><b>Connection timeline</b>: each slice is a few minutes. Green is good, yellow is laggy, red means the internet dropped. Hover a slice for details.</li>
+      <li><b>Drops by cause</b>: <b>Internet provider</b> means the router was fine but the internet wasn't. <b>Link to the router</b> means even the router stopped answering, so the Wi-Fi or cable between this <span data-mac="Mac">PC</span> and the router broke.<span data-win> <b>This PC</b> means an app opened too many connections.</span></li>
+      <li><b>Speed gauge</b>: the needle shows the last speed check; the orange ring marks the best speed actually reached. Short checks read lower than big downloads like games.</li>
+      <li><b>Don't run full speed tests</b> during calls or remote work. They fill the line and interrupt the session. NetPulse's check is short on purpose.</li>
+      <li><b>Data page</b>: filter by time, app, network and direction, click a bar to open it, and choose what gets collected and how often.</li>
+    </ol>
+    <div class="about"><img src="/icon.svg" alt=""><div><div class="brandline">Built by <a href="https://mstack360.com" target="_blank" rel="noopener"><span class="ms">MStack</span><span class="m3">360</span></a></div>
+      <div class="muted small">Microsoft 365 consulting and managed services. Your Cloud. Our Expertise.</div>
+      <div class="small"><a href="https://mstack360.com" target="_blank" rel="noopener">mstack360.com</a> · <a href="mailto:help@mstack360.com">help@mstack360.com</a></div></div></div>
+  </div>
+</dialog>
+
+<dialog id="fixDlg" class="wide">
+  <div class="dlg-head"><h2 id="fixTitle"></h2><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="dlg-body" id="fixBody"></div>
+  <div class="dlg-foot"><button class="btn" data-close>Close</button><button class="btn primary" id="fixNext" hidden></button></div>
+</dialog>
+
+<div class="toast" id="toast" hidden role="status"></div>
+<script src="/app.js"></script>
+<script src="/data.js"></script>
+<script src="/tools.js"></script>
+</body>
+</html>

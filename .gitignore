@@ -1,0 +1,19 @@
+# measurements and logs never belong in the repository
+*.jsonl
+*.tsv
+*.log
+*.log.old
+*.csv
+data.json
+usage*.json
+devices.json
+config.json
+*state.json
+alerts-config.json
+jobs/
+
+# system files
+__pycache__/
+.DS_Store
+Thumbs.db
+desktop.ini
